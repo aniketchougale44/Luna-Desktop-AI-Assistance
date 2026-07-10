@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+<title>Luna</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- WELCOME -->
+  <section id="view-welcome" class="view view--center active">
+    <div class="signal" aria-hidden="true">
+      <svg viewBox="0 0 400 60" class="signal__wave">
+        <path id="wavePath" d="M0 30 L400 30" />
+      </svg>
+    </div>
+    <p class="eyebrow">on-device / no cloud required</p>
+    <h1 class="display">Luna</h1>
+    <p class="lede">An assistant that thinks on your machine, not someone else's server.<br/>Conversation, memory, and desktop automation — kept local.</p>
+    <ul class="pitch">
+      <li><span class="pitch__mark">local</span>Inference runs on your hardware via Ollama</li>
+      <li><span class="pitch__mark">private</span>Nothing leaves this device unless you say so</li>
+      <li><span class="pitch__mark">personal</span>Remembers what you tell it to remember — and only that</li>
+      <li><span class="pitch__mark">capable</span>Notes, reminders, file search, app launching, summaries</li>
+    </ul>
+    <button class="btn btn--primary" id="btnStart">Set up Luna</button>
+  </section>
+
+  <!-- SETUP -->
+  <section id="view-setup" class="view view--center">
+    <p class="eyebrow">step <span id="setupStepNum">1</span> of 3</p>
+    <div id="setupStep1" class="setup-step">
+      <h2 class="display display--sm">What should Luna call you?</h2>
+      <input class="input" id="inpUserName" placeholder="Your name" />
+      <h2 class="display display--sm">What should you call it?</h2>
+      <input class="input" id="inpAssistantName" placeholder="Assistant name" value="Luna" />
+      <button class="btn btn--primary" id="toStep2">Continue</button>
+    </div>
+    <div id="setupStep2" class="setup-step hidden">
+      <h2 class="display display--sm">Pick a look</h2>
+      <div class="choice-row" id="themeChoices">
+        <button class="chip" data-theme="dark">Midnight (dark)</button>
+        <button class="chip" data-theme="light">Daylight (light)</button>
+      </div>
+      <h2 class="display display--sm">Preferred language</h2>
+      <div class="choice-row" id="langChoices">
+        <button class="chip" data-lang="English">English</button>
+        <button class="chip" data-lang="Hindi">Hindi</button>
+        <button class="chip" data-lang="Marathi">Marathi</button>
+      </div>
+      <button class="btn btn--primary" id="toStep3">Continue</button>
+    </div>
+    <div id="setupStep3" class="setup-step hidden">
+      <h2 class="display display--sm">Choose a local model</h2>
+      <p class="hint">Detected system memory: <span id="ramAmount">—</span> GB. Luna suggests a model that fits comfortably.</p>
+      <div class="model-list" id="modelList"></div>
+      <p class="hint" id="modelHint"></p>
+      <button class="btn btn--primary" id="finishSetup">Start using Luna</button>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <section id="view-app" class="view view--shell">
+    <nav class="sidebar">
+      <div class="sidebar__brand">
+        <span class="dot"></span> <span id="brandName">Luna</span>
+      </div>
+      <button class="nav-item active" data-panel="chat">Chat</button>
+      <button class="nav-item" data-panel="tasks">Tasks</button>
+      <button class="nav-item" data-panel="memory">Memory</button>
+      <button class="nav-item" data-panel="privacy">Privacy</button>
+      <button class="nav-item" data-panel="settings">Settings</button>
+      <div class="sidebar__foot">
+        <span class="status-dot" id="ollamaStatusDot"></span> <span id="ollamaStatusText">checking model…</span>
+      </div>
+    </nav>
+
+    <main class="panel-area">
+
+      <!-- CHAT -->
+      <section class="panel active" data-panel="chat">
+        <header class="panel__header">
+          <h3>Chat</h3>
+          <button class="btn btn--ghost" id="btnNewChat">New conversation</button>
+        </header>
+        <div class="chat-log" id="chatLog"></div>
+        <form id="chatForm" class="chat-input-row">
+          <button type="button" class="btn btn--ghost btn--icon" id="btnAttach" title="Attach a document to summarize">📄</button>
+          <input class="input input--flex" id="chatInput" placeholder="Try: 'draft an email about the deadline', 'schedule an event: standup', 'rename resume.pdf to resume_final.pdf', 'open spotify'…" autocomplete="off" />
+          <button class="btn btn--primary" type="submit">Send</button>
+        </form>
+      </section>
+
+      <!-- TASKS -->
+      <section class="panel" data-panel="tasks">
+        <header class="panel__header"><h3>Tasks</h3></header>
+        <div class="task-grid">
+          <div class="card">
+            <h4>Notes</h4>
+            <div class="row">
+              <input class="input" id="noteInput" placeholder="Quick note…" />
+              <button class="btn btn--primary" id="btnAddNote">Save</button>
+            </div>
+            <ul class="list" id="noteList"></ul>
+          </div>
+          <div class="card">
+            <h4>To-do</h4>
+            <div class="row">
+              <input class="input" id="todoInput" placeholder="Add an item…" />
+              <button class="btn btn--primary" id="btnAddTodo">Add</button>
+            </div>
+            <ul class="list" id="todoList"></ul>
+          </div>
+          <div class="card">
+            <h4>Reminders</h4>
+            <div class="row">
+              <input class="input" id="reminderText" placeholder="Remind me to…" />
+              <input class="input" id="reminderTime" type="datetime-local" />
+              <button class="btn btn--primary" id="btnAddReminder">Set</button>
+            </div>
+            <ul class="list" id="reminderList"></ul>
+          </div>
+          <div class="card">
+            <h4>Document summary</h4>
+            <p class="hint">Pick a PDF, .txt, or .md file — Luna reads and summarizes it locally.</p>
+            <button class="btn btn--ghost" id="btnSummarize">Choose file…</button>
+            <div class="summary-box" id="summaryBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEMORY -->
+      <section class="panel" data-panel="memory">
+        <header class="panel__header">
+          <h3>Memory</h3>
+          <button class="btn btn--ghost" id="btnClearMemory">Forget everything</button>
+        </header>
+        <p class="hint">Say "remember that…" in chat, or add something directly.</p>
+        <div class="row">
+          <input class="input input--flex" id="memoryInput" placeholder="Something Luna should remember…" />
+          <button class="btn btn--primary" id="btnAddMemory">Remember</button>
+        </div>
+        <ul class="list list--mono" id="memoryList"></ul>
+      </section>
+
+      <!-- PRIVACY -->
+      <section class="panel" data-panel="privacy">
+        <header class="panel__header">
+          <h3>Privacy dashboard</h3>
+          <button class="btn btn--danger" id="btnClearAll">Delete all local data</button>
+        </header>
+        <p class="hint">Everything below happened on this device. Nothing here was sent anywhere.</p>
+        <h4>Activity log</h4>
+        <ul class="list list--mono" id="permList"></ul>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="panel" data-panel="settings">
+        <header class="panel__header"><h3>Settings</h3></header>
+        <div class="settings-grid">
+          <label>Assistant name<input class="input" id="setAssistantName" /></label>
+          <label>Your name<input class="input" id="setUserName" /></label>
+          <label>Theme
+            <select class="input" id="setTheme"><option value="dark">Midnight</option><option value="light">Daylight</option></select>
+          </label>
+          <label>Personality
+            <select class="input" id="setPersonality">
+              <option value="friendly and concise">Friendly & concise</option>
+              <option value="formal and precise">Formal & precise</option>
+              <option value="playful and warm">Playful & warm</option>
+            </select>
+          </label>
+          <label>Response length
+            <select class="input" id="setLength"><option value="concise">Concise</option><option value="detailed">Detailed</option></select>
+          </label>
+          <label>Model
+            <select class="input" id="setModel"></select>
+          </label>
+        </div>
+        <button class="btn btn--primary" id="btnSaveSettings">Save changes</button>
+        <span class="hint" id="saveConfirm"></span>
+      </section>
+
+    </main>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
